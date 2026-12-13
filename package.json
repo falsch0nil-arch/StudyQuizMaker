@@ -1,0 +1,7 @@
+{
+  "name": "study-quiz-maker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "교재·단어장·메모에서 퀴즈를 만드는 공개용 학습 웹앱 (Vercel + Gemini)",
+  "engines": { "node": ">=20" }
+}

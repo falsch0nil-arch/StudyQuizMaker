@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>스터디 퀴즈 메이커</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>try{var _t=(JSON.parse(localStorage.getItem('sl_v1')||'{}')).theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(_t==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+<style>
+.dark{color-scheme:dark}
+html{-webkit-text-size-adjust:100%}body{overflow-x:hidden;overflow-wrap:anywhere}
+textarea,select,input:not([type=checkbox]){font-size:16px!important}
+input[type=checkbox]{width:1.25rem;height:1.25rem;accent-color:#4f46e5;flex:none}
+pre{overflow-x:auto}
+.dark .bg-white\/95{background:rgba(30,41,59,.95)}
+.dark #msg{background:#422006}
+.dark body{background:#0f172a;color:#e2e8f0}
+.dark *{border-color:#334155}
+.dark .bg-white{background:#1e293b}
+.dark .bg-slate-200{background:#334155}
+.dark .hover\:bg-slate-50:hover{background:#334155}
+.dark .text-slate-500,.dark .text-slate-600{color:#94a3b8}
+.dark .text-slate-700{color:#cbd5e1}
+.dark .bg-indigo-50,.dark .hover\:bg-indigo-50:hover{background:rgba(99,102,241,.18)}
+.dark .border-indigo-100{border-color:#3730a3}
+.dark .text-indigo-700,.dark .text-indigo-800,.dark .text-indigo-600{color:#a5b4fc}
+.dark .bg-green-50,.dark .bg-green-100{background:rgba(34,197,94,.18)}
+.dark .bg-red-50,.dark .bg-red-100{background:rgba(239,68,68,.18)}
+.dark .bg-amber-50{background:rgba(245,158,11,.15)}
+.dark .border-amber-200{border-color:#92400e}
+.dark .text-amber-700{color:#fbbf24}
+.dark .text-red-600{color:#f87171}
+.dark .border-green-500{border-color:#22c55e}
+.dark .border-red-400{border-color:#f87171}
+.dark .bg-indigo-600{background:#4f46e5}
+.dark textarea,.dark select,.dark input:not([type=checkbox]){background:#0f172a;color:#e2e8f0}
+</style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+<div class="max-w-6xl mx-auto px-3 sm:px-5 py-4 pb-8">
+<header class="flex flex-wrap items-center justify-between gap-2 mb-4">
+  <h1 class="text-xl font-bold">📚 스터디 퀴즈 메이커</h1>
+  <nav class="flex flex-wrap gap-2 text-sm w-full sm:w-auto [&>button]:flex-1 sm:[&>button]:flex-none">
+    <button id="bHome" class="px-3 min-h-[44px] rounded-lg bg-white border">입력</button>
+    <button id="bNotes" class="px-3 min-h-[44px] rounded-lg bg-white border">오답노트·기록</button>
+    <button id="bTheme" class="px-3 min-h-[44px] rounded-lg bg-white border"></button>
+    <button id="bReset" class="px-3 min-h-[44px] rounded-lg bg-white border text-red-600">기록 초기화</button>
+  </nav>
+</header>
+<div id="msg" class="hidden fixed top-3 inset-x-3 z-50 max-w-xl mx-auto p-3 rounded-lg bg-amber-50 border border-amber-200 text-sm shadow-lg"></div>
+
+<main class="lg:grid lg:grid-cols-2 lg:gap-5 lg:items-start">
+<!-- SETUP -->
+<section id="v-setup" class="space-y-4">
+  <div class="flex gap-1 bg-slate-200 p-1 rounded-xl overflow-x-auto" id="tabs"></div>
+  <div class="bg-white rounded-xl border p-4 space-y-3">
+    <div id="guide" class="rounded-lg bg-indigo-50 border border-indigo-100 p-3 text-sm"></div>
+    <div id="samples" class="flex flex-wrap gap-2 text-sm"></div>
+    <textarea id="ta" rows="9" class="w-full min-h-[14rem] lg:min-h-[18rem] border rounded-lg p-3 text-base resize-y"></textarea>
+    <div id="cc" class="text-xs text-slate-500 text-right"></div>
+    <div id="drop" class="border-2 border-dashed rounded-lg p-5 min-h-[56px] text-center text-sm text-slate-500 cursor-pointer">
+      📎 .txt .md .pdf .pptx 파일, 스캔 PDF 또는 📷 사진(JPG·PNG·WEBP, 최대 5장)을 <span class="hidden sm:inline">끌어다 놓거나 </span>눌러서 선택<br>
+      <span class="text-xs">모바일에서는 바로 촬영할 수도 있어요 · 입력창에 사진을 붙여넣기(Ctrl+V)해도 됩니다</span>
+      <input id="file" type="file" multiple accept=".txt,.md,.pdf,.pptx,.ppt,image/*" class="hidden">
+    </div>
+    <div id="finfo" class="text-xs text-slate-500"></div>
+  </div>
+  <div class="bg-white rounded-xl border p-4 space-y-3">
+    <div class="flex flex-wrap gap-x-4 gap-y-1 items-center text-sm">
+      <span class="font-medium">유형</span>
+      <label class="inline-flex items-center gap-2 min-h-[44px] cursor-pointer"><input type="checkbox" class="ty" value="mcq" checked> 객관식</label>
+      <label class="inline-flex items-center gap-2 min-h-[44px] cursor-pointer"><input type="checkbox" class="ty" value="ox" checked> OX</label>
+      <label class="inline-flex items-center gap-2 min-h-[44px] cursor-pointer"><input type="checkbox" class="ty" value="short" checked> 단답/빈칸</label>
+      <label class="inline-flex items-center gap-2 min-h-[44px] cursor-pointer" title="본문 전체를 문장 순서대로 여러 빈칸으로 채우며 암기"><input type="checkbox" class="ty" value="recall"> 암기(본문 빈칸)</label>
+      <select id="cnt" class="border rounded-lg px-2 min-h-[44px]"><option>5</option><option selected>10</option><option>15</option><option value="0">전체</option></select>문항
+      <select id="diff" class="border rounded-lg px-2 min-h-[44px]"><option value="basic">기초</option><option value="adv">응용</option></select>
+      <div id="tynote" class="w-full text-xs text-amber-700"></div>
+    </div>
+    <div class="flex flex-col sm:flex-row gap-2">
+      <button id="bExtract" class="border rounded-lg px-4 min-h-[48px] text-base">개념 추출 미리보기</button>
+      <button id="bGen" class="bg-indigo-600 text-white rounded-lg px-4 min-h-[48px] text-base font-medium">문제 생성 & 시작</button>
+    </div>
+    <p class="text-xs text-slate-500">✨ AI 출제는 입력한 텍스트(최대 8,000자)를 서버를 거쳐 Google Gemini로 보내 생성합니다. 한도 초과·오류 시 이 브라우저 안의 기본 생성기로 자동 전환돼요. 문항은 최대 15개까지 AI로 출제합니다. 사진·스캔 PDF는 글자를 읽기 위해 이미지도 Gemini로 전송돼요.</p>
+    <div id="concepts"></div>
+  </div>
+</section>
+
+<div id="right" class="hidden lg:block lg:sticky lg:top-3 lg:max-h-[calc(100vh-1.5rem)] lg:overflow-y-auto"><div id="idle" class="hidden rounded-xl border border-dashed p-8 text-center text-slate-500">📝<br>왼쪽에 학습 자료를 입력하고<br>「문제 생성 &amp; 시작」을 누르면<br>여기에서 문제를 풀어요.</div>
+<section id="v-quiz" class="hidden"><div id="qbox" class="bg-white rounded-xl border p-4 sm:p-5 pb-28 sm:pb-5"></div></section>
+<!-- RESULT -->
+<section id="v-result" class="hidden"><div id="rbox" class="bg-white rounded-xl border p-4 sm:p-5"></div></section>
+<!-- NOTES -->
+<section id="v-notes" class="hidden"><div id="nbox" class="space-y-4"></div></section>
+
+</div></main>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const MAX_CHARS=8000, AI_MAX_Q=15;
+const DEF={drafts:{text:'',vocab:'',quick:''},history:[],wrong:[]};
+let S; try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem('sl_v1')||'{}'))}catch(e){S={...DEF}}
+const save=()=>{try{localStorage.setItem('sl_v1',JSON.stringify(S))}catch(e){}};
+const MODES={text:'📖 교재 본문',vocab:'🔤 단어장',quick:'⚡ 빠른 타이핑'};
+const PH={text:'강의 노트나 교과서 요약을 붙여넣으세요.',vocab:'한 줄에 하나씩\n기회비용: 선택으로 포기한 것 중 가장 가치 있는 것',quick:'방금 공부한 핵심 문장을 몇 줄 타이핑하세요.'};
+const SAMPLES={
+ text:[['경제 기초','기회비용은 어떤 선택을 할 때 포기해야 하는 다른 선택 중 가장 가치가 큰 것을 말한다. 희소성은 인간의 욕구에 비해 자원이 부족한 상태를 뜻한다. 수요의 법칙에 따르면 가격이 오르면 수요량은 감소한다. 공급의 법칙에 따르면 가격이 오르면 공급량은 증가한다. 시장균형은 수요량과 공급량이 일치하는 지점에서 이루어진다. 인플레이션은 물가가 지속적으로 상승하는 현상이다.'],
+ ['광합성','광합성은 식물이 빛에너지를 이용해 이산화탄소와 물로 포도당을 만드는 과정이다. 엽록체는 광합성이 일어나는 세포 소기관이다. 엽록소는 빛을 흡수하는 초록색 색소이다. 명반응은 틸라코이드 막에서 일어나며 ATP와 NADPH를 만든다. 캘빈 회로는 스트로마에서 이산화탄소를 고정하여 포도당을 합성한다. 기공은 잎의 표면에서 기체가 드나드는 통로이다.']],
+ vocab:[['경제 용어','기회비용: 선택으로 포기한 것 중 가장 가치 있는 것\n희소성: 욕구에 비해 자원이 부족한 상태\n인플레이션: 물가가 지속적으로 오르는 현상\n수요: 소비자가 특정 가격에 사려는 양\n공급: 생산자가 특정 가격에 팔려는 양\nGDP: 한 나라에서 일정 기간 생산된 최종 재화와 서비스의 가치']],
+ quick:[['예시 메모','삼투는 물이 농도가 낮은 쪽에서 높은 쪽으로 반투막을 통과해 이동하는 현상이다.\n확산은 물질이 농도가 높은 곳에서 낮은 곳으로 퍼지는 현상이다.\n능동수송은 에너지를 사용해 농도 기울기를 거슬러 물질을 이동시키는 방식이다.']]};
+let M='text', Q=null;
+const ta=$('#ta');
+function toast(t){const m=$('#msg');m.textContent=t;m.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>m.classList.add('hidden'),7000)}
+const LG=matchMedia('(min-width:1024px)');let curV='setup';
+function layout(){const lg=LG.matches;$('#v-setup').classList.toggle('hidden',!lg&&curV!=='setup');
+ ['quiz','result','notes'].forEach(x=>$('#v-'+x).classList.toggle('hidden',x!==curV));
+ $('#idle').classList.toggle('hidden',!(lg&&curV==='setup'));$('#right').classList.toggle('hidden',!lg&&curV==='setup')}
+function show(v){curV=v;layout();$('#right').scrollTop=0;if(!LG.matches)window.scrollTo(0,0)}
+function setMode(m){S.drafts[M]=ta.value;M=m;ta.value=S.drafts[m]||'';ta.placeholder=PH[m];
+ $('#tabs').innerHTML=Object.entries(MODES).map(([k,v])=>`<button data-m="${k}" class="flex-1 min-h-[44px] px-3 whitespace-nowrap rounded-lg text-sm ${k===M?'bg-white shadow font-medium':'text-slate-600'}">${v}</button>`).join('');
+ $('#samples').innerHTML='<span class="text-slate-500 py-1">샘플:</span>'+SAMPLES[m].map((s,i)=>`<button data-s="${i}" class="border rounded-lg px-3 min-h-[44px] hover:bg-slate-50">${s[0]}</button>`).join('');
+ const G={
+  text:{t:'완결된 문장을 마침표(.)로 끝내며 여러 문장 입력',r:['한 문장에 핵심 용어가 하나 이상 들어가게 쓰면 좋아요.','줄바꿈이나 마침표로 문장이 나뉩니다.','📌 본문을 통째로 외워야 한다면 요약하지 말고 전체 본문을 그대로 붙여넣으세요. 유형은 「암기(본문 빈칸)」, 문항 수는 「전체」를 선택하면 본문 순서대로 한 문장씩(응용은 두 문장씩) 여러 빈칸을 채우며 외웁니다.'],e:'희소성은 인간의 욕구에 비해 자원이 부족한 상태를 뜻한다.\n수요의 법칙에 따르면 가격이 오르면 수요량은 감소한다.'},
+  vocab:{t:'한 줄에 하나씩, 「용어: 뜻」 형식',r:['콜론(:) 대신 쉼표(,)나 탭으로 구분해도 됩니다.','뜻은 한 줄 안에 쓰세요.'],e:'기회비용: 선택으로 포기한 것 중 가장 가치 있는 것\n인플레이션: 물가가 지속적으로 오르는 현상\nGDP, 한 나라에서 일정 기간 생산된 최종 재화와 서비스의 가치'},
+  quick:{t:'방금 공부한 핵심 문장을 한 줄에 하나씩, 「~은 ~이다」 형태로',r:['2줄 이상 입력해야 문제가 만들어져요.','주어(용어)가 분명한 정의형 문장이 가장 잘 나옵니다.'],e:'삼투는 물이 농도가 낮은 쪽에서 높은 쪽으로 이동하는 현상이다.\n확산은 물질이 농도가 높은 곳에서 낮은 곳으로 퍼지는 현상이다.'}}[m];
+ $('#guide').innerHTML=`<p class="font-medium text-indigo-800 mb-1">✍️ 입력 형식: ${G.t}</p><pre class="bg-white border rounded p-2 text-xs whitespace-pre-wrap text-slate-700">${esc(G.e)}</pre><ul class="mt-2 text-xs text-slate-600 list-disc pl-4">${G.r.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+ $('#concepts').innerHTML='';save();updateTypes()}
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m)};
+$('#samples').onclick=e=>{const b=e.target.closest('[data-s]');if(b){ta.value=SAMPLES[M][b.dataset.s][1];S.drafts[M]=ta.value;save();updateTypes()}};
+ta.oninput=()=>{S.drafts[M]=ta.value;save();clearTimeout(tt);tt=setTimeout(updateTypes,300)};
+function updateCount(){const n=ta.value.trim().length,over=n>MAX_CHARS;
+ $('#cc').textContent=`${n.toLocaleString()}자${over?` · AI 출제에는 앞 ${MAX_CHARS.toLocaleString()}자만 사용돼요 (초과분은 기본 생성기에서만 사용)`:` / AI 출제 상한 ${MAX_CHARS.toLocaleString()}자`}`;
+ $('#cc').classList.toggle('text-amber-700',over)}
+
+/* ---------- 파일 ---------- */
+async function readPdf(f){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ const d=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;readPdf.pages=d.numPages;let t='';
+ for(let i=1;i<=d.numPages;i++){const p=await d.getPage(i);t+=(await p.getTextContent()).items.map(x=>x.str).join(' ')+'\n\n'}return t}
+async function readPptx(f){const z=await JSZip.loadAsync(await f.arrayBuffer());
+ const names=Object.keys(z.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>a.match(/\d+/)[0]-b.match(/\d+/)[0]);
+ let out='';for(const n of names){const xml=await z.file(n).async('string');
+  const body=xml.split('</a:p>').map(p=>[...p.matchAll(/<a:t[^>]*>([^<]*)<\/a:t>/g)].map(m=>m[1]).join('')).filter(Boolean).join('\n')
+   .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;|&#39;/g,"'").replace(/&amp;/g,'&');
+  out+=`[슬라이드 ${n.match(/\d+/)[0]}]\n${body}\n\n`}return out}
+async function handleFile(f){if(!f)return;const ext=f.name.split('.').pop().toLowerCase(),info=$('#finfo');info.textContent='읽는 중…';
+ try{let t='';
+  if(ext==='ppt'){info.textContent='';return toast('구버전 .ppt는 지원하지 않습니다. .pptx로 저장하거나 텍스트를 복사해 붙여넣어 주세요.')}
+  if(ext==='txt'||ext==='md')t=await f.text();else if(ext==='pdf'){t=await readPdf(f);
+   if(t.replace(/\s/g,'').length<Math.max(50,(readPdf.pages||1)*20)){toast('글자 정보가 없는 스캔 PDF로 보여요. 사진 인식(OCR)으로 읽어 볼게요.');
+    const r=await ocrPdf(f);if(r)t=r}}
+  else if(ext==='pptx')t=await readPptx(f);
+  else{info.textContent='';return toast('지원하지 않는 형식입니다. (.txt .md .pdf .pptx)')}
+  ta.value=t.trim();S.drafts[M]=ta.value;save();updateTypes();info.textContent=`${f.name} · ${t.trim().length.toLocaleString()}자 추출됨 — 아래에서 자유롭게 수정하세요.`;
+  if(ext==='pdf'&&t.replace(/\s/g,'').length<50)toast('텍스트 레이어가 없는 이미지 PDF일 수 있으니 텍스트를 직접 붙여넣어 주세요.');
+ }catch(e){info.textContent='';toast('파일을 읽지 못했습니다: '+e.message)}}
+const drop=$('#drop');drop.onclick=()=>$('#file').click();$('#file').onchange=e=>{handleFiles([...e.target.files]);e.target.value=''};
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('bg-indigo-50')};drop.ondragleave=()=>drop.classList.remove('bg-indigo-50');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('bg-indigo-50');handleFiles([...e.dataTransfer.files])};
+ta.addEventListener('paste',e=>{const fs=[...(e.clipboardData?e.clipboardData.files:[])].filter(f=>f.type.startsWith('image/'));if(fs.length){e.preventDefault();handleFiles(fs)}});
+
+/* ---------- 사진 (OCR) ---------- */
+const IMG_OK=['image/jpeg','image/png','image/webp'],MAX_IMGS=5;
+const isImg=f=>f.type.startsWith('image/')||/\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(f.name);
+function loadImg(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no(new Error('이 사진 형식은 열 수 없어요. JPG·PNG·WEBP로 저장해 주세요.'))};i.src=u})}
+async function shrink(f){const i=await loadImg(f),sc=Math.min(1,1600/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');
+ c.width=Math.max(1,Math.round(i.naturalWidth*sc));c.height=Math.max(1,Math.round(i.naturalHeight*sc));
+ const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);
+ return c.toDataURL('image/jpeg',.82).split(',')[1]}
+async function ocrImages(arr){const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),38000);let r;
+ try{r=await fetch('/api/extract-text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({images:arr,mime:'image/jpeg'}),signal:ctl.signal})}finally{clearTimeout(to)}
+ let j={};try{j=await r.json()}catch(e){}
+ if(!r.ok){const er=new Error(j.error||('서버 오류 '+r.status));er.status=r.status;er.code=j.code;throw er}
+ return j.text||''}
+const ocrImage=b64=>ocrImages([b64]);
+function ocrFail(e){
+ if(e.code==='NO_TEXT')return '🔎 '+e.message;
+ if(e.status===429)return '⏳ 사진 인식 한도에 도달했어요. 잠시 후 다시 시도하거나 글자를 직접 붙여넣어 주세요.';
+ if(e.name==='AbortError'||e.status===504)return '⌛ 사진 인식이 늦어지고 있어요. 다시 시도하거나 글자를 직접 붙여넣어 주세요.';
+ if(e.status===413)return '사진 용량이 너무 커요. 해상도를 낮춰 다시 올려 주세요.';
+ if(e.status)return '⚠️ 사진 인식 서버 오류('+e.status+'). 글자를 직접 붙여넣어 주세요.';
+ return e.message&&!/fetch|network/i.test(e.message)?e.message:'📡 네트워크 연결을 확인해 주세요. 사진 인식은 서버 연결이 필요해요.'}
+async function handleImages(files){const info=$('#finfo');
+ if(files.length>MAX_IMGS){toast(`사진은 한 번에 최대 ${MAX_IMGS}장까지예요. 앞의 ${MAX_IMGS}장만 읽을게요.`);files=files.slice(0,MAX_IMGS)}
+ const out=[];let fail=0;
+ for(let i=0;i<files.length;i++){const f=files[i];info.textContent=`📷 사진 ${i+1}/${files.length} 글자 읽는 중… (몇 초 걸려요)`;
+  try{if(/\.(heic|heif)$/i.test(f.name))throw new Error('HEIC 사진은 지원하지 않아요. JPG로 저장하거나 카메라 설정을 "호환성 우선"으로 바꿔 주세요.');
+   const t=await ocrImage(await shrink(f));out.push(files.length>1?`[사진 ${i+1}]\n${t}`:t)}
+  catch(e){fail++;toast(`사진 ${i+1}: `+ocrFail(e));if(e.status===429)break}}
+ if(out.length){ta.value=out.join('\n\n').trim();S.drafts[M]=ta.value;save();updateTypes();
+  info.textContent=`📷 사진 ${out.length}장에서 ${ta.value.length.toLocaleString()}자를 읽었어요${fail?` (${fail}장 실패)`:''} — 잘못 읽은 글자를 아래에서 고친 뒤 문제를 만드세요.`}
+ else info.textContent=''}
+/* ---------- 스캔(이미지) PDF → OCR ---------- */
+const MAX_PDF_PAGES=10,PAGES_PER_REQ=3;
+async function renderPage(d,n){const pg=await d.getPage(n),v0=pg.getViewport({scale:1}),sc=Math.min(3,1800/Math.max(v0.width,v0.height)),v=pg.getViewport({scale:sc}),c=document.createElement('canvas');
+ c.width=Math.round(v.width);c.height=Math.round(v.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+ await pg.render({canvasContext:x,viewport:v}).promise;return c.toDataURL('image/jpeg',.75).split(',')[1]}
+async function ocrPdf(f){const info=$('#finfo');
+ const d=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,total=d.numPages,n=Math.min(total,MAX_PDF_PAGES);
+ if(total>n)toast(`스캔 PDF는 앞 ${n}쪽만 읽어요 (전체 ${total}쪽). 나머지는 쪽을 나눠 올려 주세요.`);
+ const out=[];let fail=0;
+ for(let s0=1;s0<=n;s0+=PAGES_PER_REQ){const e0=Math.min(s0+PAGES_PER_REQ-1,n),imgs=[];
+  info.textContent=`🖼️ 스캔 PDF ${s0===e0?s0:s0+'~'+e0}/${n}쪽 글자 읽는 중… (쪽당 몇 초 걸려요)`;
+  try{for(let p=s0;p<=e0;p++)imgs.push(await renderPage(d,p));
+   const t=await ocrImages(imgs);out.push(`[${s0===e0?s0:s0+'~'+e0}쪽]\n${t}`)}
+  catch(e){fail++;toast(`${s0}~${e0}쪽: `+ocrFail(e));if(e.status===429)break}}
+ if(fail&&out.length)toast(`일부(${fail}구간)는 읽지 못했어요. 읽은 부분만 입력창에 채웠습니다.`);
+ return out.join('\n\n').trim()}
+async function handleFiles(list){if(!list.length)return;
+ const imgs=list.filter(isImg);if(imgs.length)return handleImages(imgs);
+ handleFile(list[0])}
+
+/* ---------- 분석 ---------- */
+const STOP=new Set(['그리고','하지만','따라서','때문에','있다','한다','이다','경우','통해','대한','위한','같은','모든','가장','매우','것을','말한다','the','and','that','this','with','for','are','was','from']);
+const strip=w=>{const r=w.replace(/(으로서|으로써|에서는|이라고|에서|으로|에게|보다|까지|부터|이란|라는|은|는|이|가|을|를|의|에|로|과|와|도|만)$/,'');return r.length>=2?r:w};
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function parseVocab(t){return t.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{let m=l.match(/^(.+?)\s*[:：\t]\s*(.+)$/)||l.match(/^(.+?)\s*,\s*(.+)$/);return m?{k:m[1].trim(),d:m[2].trim()}:null}).filter(Boolean)}
+function analyzeText(t){const sents=t.split(/(?<=[.!?。])\s+|\n+/).map(s=>s.trim()).filter(s=>s.length>=8&&!/^\[슬라이드/.test(s));
+ const sc={};sents.forEach(s=>(s.match(/[가-힣]{2,}|[A-Za-z][A-Za-z\-]{2,}/g)||[]).forEach(raw=>{const w=strip(raw);if(STOP.has(w.toLowerCase())||w.length<2)return;
+  sc[w]=(sc[w]||0)+1+Math.min(w.length,6)*0.2+(/[은는]$/.test(raw)&&raw!==w?2:0)}));
+ const top=Object.entries(sc).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);const facts=[];
+ const sl=[];sents.forEach(s=>{const ws=[...new Set((s.match(/[가-힣]{2,}|[A-Za-z][A-Za-z\-]{2,}/g)||[]).map(strip).filter(w=>w.length>=2&&!STOP.has(w.toLowerCase())))];sl.push({s,ws});const k=top.find(w=>s.includes(w));if(k)facts.push({k,s})});
+ return{facts,sents:sl,concepts:top.slice(0,14)}}
+function analyze(q){const T=q?()=>{}:toast;const t=ta.value.trim();if(!t){T('내용을 먼저 입력해 주세요.');return null}
+ if(M==='vocab'){const v=parseVocab(t);if(!v.length){T('`용어: 뜻` 형식의 줄이 없습니다.');return null}return{vocab:true,facts:v,concepts:v.map(x=>x.k)}}
+ const r=analyzeText(t);if(r.facts.length<2){T('문장이 너무 적습니다. 더 입력해 주세요.');return null}return r}
+const PREF={mcq:1,ox:1,short:1,recall:0},TYN={mcq:'객관식',ox:'OX',short:'단답/빈칸',recall:'암기(본문 빈칸)'};let tt;
+function updateTypes(){updateCount();const a=analyze(true),ok={mcq:1,ox:1,short:1,recall:1},why={};
+ if(M==='vocab'){ok.recall=0;why.recall='단어장 모드에서는 사용할 수 없음'}
+ if(a){const keys=new Set(a.facts.map(f=>f.k)).size;
+  if(keys<4){ok.mcq=0;why.mcq='서로 다른 개념이 4개 미만이라 4지선다 보기를 만들 수 없음'}
+  if(keys<2||a.facts.length<2){ok.ox=0;why.ox='서로 다른 개념이 2개 미만이라 틀린 문장을 만들 수 없음'}}
+ document.querySelectorAll('.ty').forEach(c=>{const v=c.value;c.disabled=!ok[v];c.checked=!!ok[v]&&!!PREF[v];c.parentElement.classList.toggle('opacity-40',!ok[v])});
+ $('#tynote').textContent=Object.keys(why).map(v=>`${TYN[v]} 자동 해제: ${why[v]}`).join(' · ')}
+document.querySelectorAll('.ty').forEach(c=>c.onchange=()=>{PREF[c.value]=c.checked?1:0});
+$('#bExtract').onclick=()=>{const a=analyze();if(!a)return;
+ $('#concepts').innerHTML=a.vocab?`<p class="text-sm font-medium mb-2">단어 ${a.facts.length}개</p><div class="grid sm:grid-cols-2 gap-2">`+a.facts.map(f=>`<div class="border rounded-lg p-2 text-sm"><b>${esc(f.k)}</b><div class="text-slate-500">${esc(f.d)}</div></div>`).join('')+'</div>'
+  :`<p class="text-sm font-medium mb-2">핵심 개념 ${a.concepts.length}개 · 문장 ${a.facts.length}개</p><div class="flex flex-wrap gap-2">`+a.concepts.map(c=>`<span class="inline-flex items-center px-3 min-h-[44px] rounded-full bg-indigo-50 text-indigo-700 text-sm">${esc(c)}</span>`).join('')+'</div>'};
+
+/* ---------- 로컬 문제 생성 (Fallback) ---------- */
+function recallQ(a,r,diff){const L=a.sents,w=diff==='adv'?2:1,st=(r*w)%L.length,win=L.slice(st,st+w);
+ const cand=[...new Set(win.flatMap(x=>x.ws))],cnt=Math.max(1,Math.min(6,Math.round(cand.length*(diff==='adv'?.5:.3))));
+ const pick=new Set([...cand].sort((x,y)=>y.length-x.length).slice(0,cnt)),order=[];
+ const txt=win.map(x=>x.s).join(' ').replace(/[가-힣]{2,}|[A-Za-z][A-Za-z\-]{2,}/g,raw=>{const t=strip(raw);if(!pick.has(t))return raw;let i=order.indexOf(t);if(i<0){order.push(t);i=order.length-1}return '［'+(i+1)+'］'+raw.slice(t.length)});
+ const orig=win.map(x=>x.s).join(' ');
+ return{type:'short',list:order,q:`본문의 빈칸 ［1］~［${order.length}］에 들어갈 말을 순서대로 쓰세요.\n\n${txt}`,answer:order.map((x,i)=>`${i+1}. ${x}`).join('  '),exp:'원문: '+orig,src:orig}}
+function localGen(a,types,n,diff){
+ if(!n)n=a.vocab?a.facts.length:Math.ceil(a.sents.length/(diff==='adv'?2:1));
+ let facts=a.facts;const len=f=>(f.s||f.d).length;facts=[...facts].sort((x,y)=>len(x)-len(y));
+ const cut=Math.max(Math.min(facts.length,n),Math.ceil(facts.length*.7));
+ facts=shuffle(diff==='adv'?facts.slice(facts.length-cut):facts.slice(0,cut));
+ const keys=[...new Set(a.facts.map(f=>f.k))],defs=a.vocab?a.facts.map(f=>f.d):[];
+ const other=(pool,x,m)=>shuffle(pool.filter(p=>p!==x)).slice(0,m);
+ const qs=[];let rc=0;
+ for(let i=0;i<n;i++){const f=facts[i%facts.length];let ty=types[i%types.length];if(ty==='recall'){qs.push(recallQ(a,rc++,diff));continue}
+  if(ty==='mcq'&&keys.length<3)ty='ox';
+  const src=a.vocab?`${f.k}: ${f.d}`:f.s;let q;
+  if(a.vocab){
+   if(ty==='mcq'){ if(diff==='adv'){const o=shuffle([f.d,...other(defs,f.d,3)]);q={type:'mcq',q:`'${f.k}'의 뜻으로 알맞은 것은?`,options:o,answer:f.d}}
+     else{const o=shuffle([f.k,...other(keys,f.k,3)]);q={type:'mcq',q:`다음 뜻에 해당하는 용어는?\n"${f.d}"`,options:o,answer:f.k}}}
+   else if(ty==='ox'){const t=Math.random()<.5,d=t?f.d:(other(defs,f.d,1)[0]||f.d);q={type:'ox',q:`'${f.k}'의 뜻은 "${d}"이다.`,answer:d===f.d?'O':'X'}}
+   else q={type:'short',q:`다음 뜻에 해당하는 용어를 쓰세요.\n"${f.d}"`,answer:f.k};
+   q.exp=`'${f.k}' = ${f.d}`;
+  }else{
+   const cloze=f.s.split(f.k).join('［빈칸］');
+   if(ty==='mcq'){q={type:'mcq',q:`빈칸에 알맞은 말은?\n${cloze}`,options:shuffle([f.k,...other(keys,f.k,3)]),answer:f.k}}
+   else if(ty==='ox'){const t=Math.random()<.5,o=other(keys,f.k,1)[0];const s=t||!o?f.s:f.s.replace(f.k,o);q={type:'ox',q:s,answer:s===f.s?'O':'X'}}
+   else q={type:'short',q:`빈칸에 알맞은 말을 쓰세요.\n${cloze}`,answer:f.k};
+   q.exp=q.type==='ox'&&q.answer==='X'?`틀린 문장입니다. 원문: ${f.s}`:`정답은 '${f.k}'입니다.`;
+  }
+  q.src=src;qs.push(q)}
+ return qs}
+
+/* ---------- 서버리스 API (/api/generate-quiz) ---------- */
+async function apiGen(src,types,n,diff){
+ const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),32000);let r;
+ try{r=await fetch('/api/generate-quiz',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({text:src.trim().slice(0,MAX_CHARS),mode:M,types,count:Math.min(n||AI_MAX_Q,AI_MAX_Q),difficulty:diff}),signal:ctl.signal})}
+ finally{clearTimeout(to)}
+ let j={};try{j=await r.json()}catch(e){}
+ if(!r.ok){const er=new Error(j.error||('서버 오류 '+r.status));er.status=r.status;er.code=j.code;throw er}
+ return Array.isArray(j.questions)?j.questions:[]}
+function failMsg(e){
+ if(e.status===429)return '⏳ AI 요청 한도에 도달했어요('+e.message+') → 기본 생성기로 이어서 진행합니다.';
+ if(e.name==='AbortError'||e.status===504)return '⌛ AI 응답이 늦어 기본 생성기로 전환했어요.';
+ if(e.status===413)return '입력이 AI 상한을 넘어 기본 생성기로 전환했어요.';
+ if(e.status)return '⚠️ AI 서버 오류('+e.status+') → 기본 생성기로 이어서 진행합니다.';
+ return '📡 네트워크 연결을 확인할 수 없어 기본 생성기로 전환했어요.'}
+
+$('#bGen').onclick=async()=>{const a=analyze();if(!a)return;
+ updateTypes();let types=[...document.querySelectorAll('.ty:checked')].map(x=>x.value);if(a.vocab)types=types.filter(t=>t!=='recall');if(!types.length)return toast(a.vocab?'단어장에서는 암기(본문 빈칸) 유형을 쓸 수 없어요. 다른 유형을 선택하세요.':'문제 유형을 하나 이상 선택하세요.');
+ const n=+$('#cnt').value,diff=$('#diff').value;const b=$('#bGen');b.disabled=true;b.textContent='생성 중…';
+ let qs=null;
+ const aiTypes=types.filter(t=>t!=='recall');
+ // 암기(본문 빈칸)는 원문 전체를 순서대로 쓰므로 항상 로컬 생성기 사용
+ if(aiTypes.length&&!types.includes('recall')){
+  try{qs=await apiGen(ta.value,aiTypes,n,diff);if(!qs.length)qs=null;else toast('✨ Gemini AI가 출제했어요.')}
+  catch(e){toast(failMsg(e))}}
+ if(!qs)qs=localGen(a,types,n,diff);
+ b.disabled=false;b.textContent='문제 생성 & 시작';startQuiz(qs,M)};
+
+/* ---------- 퀴즈 ---------- */
+const TN={mcq:'객관식',ox:'OX',short:'단답형'};
+const norm=s=>String(s).toLowerCase().replace(/[\s.,'"“”‘’]/g,'');
+const judge=(q,a)=>{if(q.list){const t=/[,，]/.test(a)?a.split(/[,，]/):a.trim().split(/\s+/),u=t.map(norm);return u.length===q.list.length&&q.list.every((w,i)=>u[i]===norm(w))}const x=norm(a),y=norm(q.answer);return !!x&&(x===y||(q.type==='short'&&x.includes(y)&&x.length<=y.length*2))};
+function startQuiz(qs,label){Q={qs,i:0,res:[],label:label||'review'};show('quiz');showQ()}
+function showQ(){const q=Q.qs[Q.i];Q.sel=null;Q.done=false;
+ let h=`<div class="flex justify-between text-sm text-slate-500 mb-2"><span>${Q.i+1} / ${Q.qs.length}</span><span>${q.list?'암기(본문 빈칸)':TN[q.type]}</span></div><div class="h-1.5 bg-slate-200 rounded mb-4"><div class="h-1.5 bg-indigo-500 rounded" style="width:${Q.i/Q.qs.length*100}%"></div></div><p class="text-lg font-medium whitespace-pre-line mb-4">${esc(q.q)}</p>`;
+ h+=q.type==='short'?`<input id="sa" class="w-full min-h-[48px] border rounded-lg p-3 text-base" placeholder="${q.list?q.list.length+'개를 순서대로, 쉼표(,)로 구분':'정답 입력'}" autocomplete="off">`
+  :`<div class="grid gap-2 ${q.type==='ox'?'grid-cols-2':''}">`+(q.type==='ox'?['O','X']:q.options).map((o,i)=>`<button class="opt w-full text-left border rounded-lg px-3 py-3 min-h-[48px] text-base hover:bg-indigo-50 flex items-start gap-2" data-v="${esc(o)}"><span class="opacity-50 text-sm mt-0.5">${i+1}</span><span class="flex-1">${esc(o)}</span></button>`).join('')+'</div>';
+ h+=`<div id="fb" class="mt-4"></div><div id="bar" class="fixed bottom-0 inset-x-0 z-20 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-white/95 backdrop-blur border-t sm:static sm:p-0 sm:mt-4 sm:border-0 sm:bg-transparent sm:backdrop-blur-none"><button id="sub" class="w-full sm:w-auto min-h-[48px] px-8 bg-indigo-600 text-white rounded-lg text-base font-medium">제출</button></div><p class="hidden lg:block mt-3 text-xs text-slate-500">⌨️ 단축키: 1~4 보기 선택 · O/X 키 · Enter 제출/다음 문제</p>`;
+ $('#qbox').innerHTML=h;if($('#sa')&&matchMedia('(pointer:fine)').matches)$('#sa').focus();if(!LG.matches)window.scrollTo(0,0);$('#right').scrollTop=0}
+$('#qbox').onclick=e=>{const o=e.target.closest('.opt');
+ if(o&&!Q.done){Q.sel=o.dataset.v;document.querySelectorAll('.opt').forEach(x=>x.classList.toggle('ring-2',x===o));o.classList.add('ring-indigo-500')}
+ if(e.target.id==='sub')Q.done?next():submit()};
+document.addEventListener('keydown',e=>{if(curV!=='quiz'||!Q||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+ const t=e.target;if(!(t===document.body||$('#qbox').contains(t)))return;
+ if(e.key==='Enter'){e.preventDefault();Q.done?next():submit();return}
+ if(t.id==='sa'||Q.done)return;const k=e.key.toLowerCase(),o=[...document.querySelectorAll('.opt')];
+ let i=/^[1-9]$/.test(k)?+k-1:-1;if(Q.qs[Q.i].type==='ox'){if(k==='o')i=0;if(k==='x')i=1}
+ if(i>=0&&o[i]){e.preventDefault();o[i].click()}});
+function submit(){const q=Q.qs[Q.i],a=q.type==='short'?$('#sa').value:Q.sel;if(!a||!a.trim())return toast('답을 선택하거나 입력하세요.');
+ const ok=judge(q,a);Q.done=true;Q.res.push({q,a,ok});
+ if(!ok&&!S.wrong.some(w=>w.q===q.q))S.wrong.push(q);
+ if(ok)S.wrong=S.wrong.filter(w=>w.q!==q.q);save();
+ document.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(norm(x.dataset.v)===norm(q.answer))x.classList.add('bg-green-100','border-green-500');else if(x.dataset.v===a)x.classList.add('bg-red-100','border-red-400')});
+ if($('#sa'))$('#sa').disabled=true;
+ $('#fb').innerHTML=`<div class="rounded-lg p-3 text-sm ${ok?'bg-green-50':'bg-red-50'}"><b>${ok?'⭕ 정답!':'❌ 오답'}</b>${ok?'':` · 정답: <b>${esc(q.answer)}</b>`}<p class="mt-1">${esc(q.exp||'')}</p>${q.src?`<p class="mt-2 text-xs text-slate-500 border-t pt-2">📌 근거: ${esc(q.src)}</p>`:''}</div>`;
+ $('#sub').textContent=Q.i+1<Q.qs.length?'다음 문제':'결과 보기';$('#fb').scrollIntoView({block:'nearest',behavior:'smooth'})}
+function next(){Q.i++;Q.i<Q.qs.length?showQ():result()}
+function result(){const n=Q.res.length,s=Q.res.filter(r=>r.ok).length,wr=Q.res.filter(r=>!r.ok);
+ if(Q.label!=='review'){S.history.unshift({d:new Date().toLocaleString('ko-KR'),s,n,m:MODES[Q.label]||''});S.history=S.history.slice(0,30);save()}
+ $('#rbox').innerHTML=`<div class="text-center mb-4"><div class="text-4xl font-bold text-indigo-600">${s} / ${n}</div><div class="text-slate-500">정답률 ${Math.round(s/n*100)}%</div></div>
+ ${wr.length?`<h3 class="font-medium mb-2">틀린 문제 (${wr.length})</h3>`+wr.map(r=>noteCard(r.q)).join(''):'<p class="text-center">전부 맞혔어요! 🎉</p>'}
+ <div class="flex flex-wrap gap-2 mt-4 [&>button]:flex-1 sm:[&>button]:flex-none">${wr.length?'<button id="rRetry" class="bg-indigo-600 text-white rounded-lg px-4 min-h-[44px] text-base">오답만 다시 풀기</button>':''}<button id="rNew" class="border rounded-lg px-4 min-h-[44px] text-base">새로 시작하기</button></div>`;
+ show('result');$('#rRetry')&&($('#rRetry').onclick=()=>startQuiz(shuffle(wr.map(r=>r.q)),'review'));$('#rNew').onclick=()=>show('setup')}
+const noteCard=q=>`<div class="border rounded-lg p-3 mb-2 text-sm"><p class="whitespace-pre-line font-medium">${esc(q.q)}</p><p class="mt-1">정답: <b>${esc(q.answer)}</b></p><p class="text-slate-600">${esc(q.exp||'')}</p>${q.src?`<p class="text-xs text-slate-500 mt-1">📌 ${esc(q.src)}</p>`:''}</div>`;
+
+/* ---------- 노트/기록 ---------- */
+function notes(){$('#nbox').innerHTML=`<div class="bg-white rounded-xl border p-4"><div class="flex flex-wrap gap-2 justify-between items-center mb-3"><h2 class="font-bold">오답 노트 (${S.wrong.length})</h2>${S.wrong.length?'<button id="nRetry" class="bg-indigo-600 text-white rounded-lg px-4 min-h-[44px] text-base">전체 다시 풀기</button>':''}</div>${S.wrong.map(noteCard).join('')||'<p class="text-sm text-slate-500">아직 오답이 없습니다.</p>'}</div>
+ <div class="bg-white rounded-xl border p-4"><h2 class="font-bold mb-3">퀴즈 기록</h2>${S.history.map(h=>`<div class="flex justify-between text-sm py-1 border-b"><span>${esc(h.d)} · ${esc(h.m)}</span><b>${h.s}/${h.n}</b></div>`).join('')||'<p class="text-sm text-slate-500">기록이 없습니다.</p>'}</div>`;
+ show('notes');$('#nRetry')&&($('#nRetry').onclick=()=>startQuiz(shuffle(S.wrong),'review'))}
+$('#bNotes').onclick=notes;$('#bHome').onclick=()=>show('setup');
+$('#bReset').onclick=()=>{if(confirm('퀴즈 기록, 오답 노트, 저장된 입력 초안을 모두 삭제할까요?')){S.history=[];S.wrong=[];S.drafts={text:'',vocab:'',quick:''};ta.value='';save();updateTypes();toast('초기화했습니다.')}};
+function applyTheme(){const d=document.documentElement.classList.contains('dark');$('#bTheme').textContent=d?'☀️ 라이트':'🌙 다크'}
+$('#bTheme').onclick=()=>{const d=document.documentElement.classList.toggle('dark');S.theme=d?'dark':'light';save();applyTheme()};
+applyTheme();LG.addEventListener('change',layout);layout();
+setMode('text');
+</script>
+</body></html>
