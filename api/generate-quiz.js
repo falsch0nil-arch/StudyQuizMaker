@@ -9,7 +9,7 @@ const MAX_QUESTIONS = 15;
 const DEFAULT_QUESTIONS = 10;
 const MODES = ['text', 'vocab', 'quick'];
 const TYPES = ['mcq', 'ox', 'short'];
-const MODEL = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim().replace(/^["']|["']$/g, '').replace(/^models\//, '');
+const MODEL = cleanModel(process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite');
 
 
 // ---- Rate limit 설정 (환경 변수로 조정 가능) ----
